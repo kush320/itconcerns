@@ -32,8 +32,19 @@
             </div>
             <div class="ms-3"style="max-width: calc(100% - 64px);">
               <h4 class="text-primary"style="word-wrap: break-word;">Address</h4>
+              @php
+                $contactAddress = trim(strip_tags((string) ($dashboard_composer->address ?? '')));
+                $contactAddressIsPlaceholder = $contactAddress === ''
+                    || stripos($contactAddress, 'sample content') !== false
+                    || stripos($contactAddress, 'validation testing') !== false
+                    || stripos($contactAddress, 'lorem ipsum') !== false;
+              @endphp
+              @if(!$contactAddressIsPlaceholder)
               <a href="https://maps.app.goo.gl/Z9Z3NuFtBTWzd1PU7"
-                 target="_blank" class="h5"style="word-wrap: break-word;">{{$dashboard_composer->address}}</a>
+                 target="_blank" class="h5"style="word-wrap: break-word;">{{ $contactAddress }}</a>
+              @else
+              <span class="h5" style="word-wrap: break-word;">Address coming soon</span>
+              @endif
             </div>
           </div>
         </div>
@@ -75,7 +86,9 @@
 <h5>Information Technology Concerns Pvt. Ltd.</h5>
 </li>
 
-<li><i class="fa fa-location-arrow" aria-hidden="true"></i>&nbsp;{{$dashboard_composer->address}}</li>
+@if(!$contactAddressIsPlaceholder)
+<li><i class="fa fa-location-arrow" aria-hidden="true"></i>&nbsp;{{ $contactAddress }}</li>
+@endif
 <li><i class="fa-solid fa-tty"aria-hidden="true"></i>&nbsp; {{$dashboard_composer->telephone}},&nbsp;{{$dashboard_composer->mobile}}</li>
 <li><i class="fa fa-envelope" aria-hidden="true"></i>&nbsp;{{$dashboard_composer->email}}</li>
 </ul>

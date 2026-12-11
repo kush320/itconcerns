@@ -229,99 +229,115 @@
                     <div class="col-lg-3 col-md-6">
                         <h3 class="footer-heading">Contact Us</h3>
                         <div class="mt-4">
-                            <!-- Office 1 -->
+                            @php
+                                $isPlaceholderContact = function ($value) {
+                                    if ($value === null) {
+                                        return true;
+                                    }
+                                    $text = trim(strip_tags((string) $value));
+                                    if ($text === '') {
+                                        return true;
+                                    }
+                                    $lower = mb_strtolower($text);
+                                    $patterns = [
+                                        'sample content',
+                                        'validation testing',
+                                        'lorem ipsum',
+                                        'test address',
+                                        'dummy',
+                                        'placeholder',
+                                        '+15551234567',
+                                        '555-123',
+                                        '555123',
+                                    ];
+                                    foreach ($patterns as $pattern) {
+                                        if (strpos($lower, $pattern) !== false) {
+                                            return true;
+                                        }
+                                    }
+                                    // Blog-like titles with trailing numeric ids (e.g. "Insights ... 1792830078")
+                                    if (preg_match('/\b\d{8,}\b/', $text) && !preg_match('/@|\+?\d[\d\s\-()]{6,}/', $text)) {
+                                        return true;
+                                    }
+                                    return false;
+                                };
+
+                                $cleanContact = function ($value) use ($isPlaceholderContact) {
+                                    if ($isPlaceholderContact($value)) {
+                                        return null;
+                                    }
+                                    return trim(strip_tags((string) $value));
+                                };
+
+                                $offices = [];
+                                foreach ([1, 2, 3] as $n) {
+                                    $name = $cleanContact($dashboard_composer->{'office'.$n.'_name'} ?? null);
+                                    $address = $cleanContact($dashboard_composer->{'office'.$n.'_address'} ?? null);
+                                    $phone = $cleanContact($dashboard_composer->{'office'.$n.'_phone'} ?? null);
+                                    $email = $cleanContact($dashboard_composer->{'office'.$n.'_email'} ?? null);
+                                    $map = $cleanContact($dashboard_composer->{'office'.$n.'_map_url'} ?? null);
+
+                                    // Office 1 can fall back to main site contact fields.
+                                    if ($n === 1) {
+                                        $address = $address ?: $cleanContact($dashboard_composer->address ?? null);
+                                        $phone = $phone ?: $cleanContact($dashboard_composer->telephone ?? null);
+                                        $email = $email ?: $cleanContact($dashboard_composer->email ?? null);
+                                        $map = $map ?: $cleanContact($dashboard_composer->googlemap ?? null);
+                                        $name = $name ?: ($dashboard_composer->site_name ?? 'Information Technology Concerns Pvt. Ltd.');
+                                    }
+
+                                    if (!$name && !$address && !$phone && !$email) {
+                                        continue;
+                                    }
+
+                                    $offices[] = compact('name', 'address', 'phone', 'email', 'map');
+                                }
+                            @endphp
+
+                            @forelse($offices as $office)
                             <div class="office-card">
-                                @if(isset($dashboard_composer->office1_name) && $dashboard_composer->office1_name)
+                                @if(!empty($office['name']))
                                     <h6>
-                                        <i class="fas fa-building"></i> {{ $dashboard_composer->office1_name }}
+                                        <i class="fas fa-building"></i> {{ $office['name'] }}
                                     </h6>
                                 @endif
                                 <div>
-                                    @if(isset($dashboard_composer->office1_address) && $dashboard_composer->office1_address)
-                                        <a href="{{ isset($dashboard_composer->office1_map_url) && $dashboard_composer->office1_map_url ? $dashboard_composer->office1_map_url : 'https://maps.app.goo.gl/Z9Z3NuFtBTWzd1PU7' }}" target="_blank">
-                                            <i class="fas fa-map-marker-alt"></i>{{ $dashboard_composer->office1_address }}
-                                        </a>
-                                    @elseif($dashboard_composer->address)
-                                        <a href="{{ $dashboard_composer->googlemap ?? 'https://maps.app.goo.gl/Z9Z3NuFtBTWzd1PU7' }}" target="_blank">
-                                            <i class="fas fa-map-marker-alt"></i>{{ $dashboard_composer->address }}
+                                    @if(!empty($office['address']))
+                                        <a href="{{ $office['map'] ?: 'https://maps.app.goo.gl/Z9Z3NuFtBTWzd1PU7' }}" target="_blank" rel="noopener">
+                                            <i class="fas fa-map-marker-alt"></i>{{ $office['address'] }}
                                         </a>
                                     @endif
-                                    @if(isset($dashboard_composer->office1_phone) && $dashboard_composer->office1_phone)
-                                        <a href="tel:{{ $dashboard_composer->office1_phone }}">
-                                            <i class="fa-solid fa-phone"></i>{{ $dashboard_composer->office1_phone }}
+                                    @if(!empty($office['phone']))
+                                        <a href="tel:{{ preg_replace('/\s+/', '', $office['phone']) }}">
+                                            <i class="fa-solid fa-phone"></i>{{ $office['phone'] }}
                                         </a>
-                                    @elseif($dashboard_composer->telephone)
-                                        <a href="tel:{{ $dashboard_composer->telephone }}">
+                                    @endif
+                                    @if(!empty($office['email']))
+                                        <a href="mailto:{{ $office['email'] }}">
+                                            <i class="fas fa-envelope"></i>{{ $office['email'] }}
+                                        </a>
+                                    @endif
+                                </div>
+                            </div>
+                            @empty
+                            <div class="office-card">
+                                <h6>
+                                    <i class="fas fa-building"></i> {{ $dashboard_composer->site_name ?? 'Information Technology Concerns Pvt. Ltd.' }}
+                                </h6>
+                                <div>
+                                    @if(!empty($dashboard_composer->telephone))
+                                        <a href="tel:{{ preg_replace('/\s+/', '', $dashboard_composer->telephone) }}">
                                             <i class="fa-solid fa-phone"></i>{{ $dashboard_composer->telephone }}
                                         </a>
                                     @endif
-                                    @if(isset($dashboard_composer->office1_email) && $dashboard_composer->office1_email)
-                                        <a href="mailto:{{ $dashboard_composer->office1_email }}">
-                                            <i class="fas fa-envelope"></i>{{ $dashboard_composer->office1_email }}
-                                        </a>
-                                    @elseif($dashboard_composer->email)
+                                    @if(!empty($dashboard_composer->email))
                                         <a href="mailto:{{ $dashboard_composer->email }}">
                                             <i class="fas fa-envelope"></i>{{ $dashboard_composer->email }}
                                         </a>
                                     @endif
                                 </div>
                             </div>
-
-                            <!-- Office 2 -->
-                            @if(isset($dashboard_composer->office2_address) && $dashboard_composer->office2_address)
-                            <div class="office-card">
-                                @if(isset($dashboard_composer->office2_name) && $dashboard_composer->office2_name)
-                                    <h6>
-                                        <i class="fas fa-building"></i> {{ $dashboard_composer->office2_name }}
-                                    </h6>
-                                @endif
-                                <div>
-                                    @if($dashboard_composer->office2_address)
-                                        <a href="{{ isset($dashboard_composer->office2_map_url) && $dashboard_composer->office2_map_url ? $dashboard_composer->office2_map_url : 'https://maps.app.goo.gl/Z9Z3NuFtBTWzd1PU7' }}" target="_blank">
-                                            <i class="fas fa-map-marker-alt"></i>{{ $dashboard_composer->office2_address }}
-                                        </a>
-                                    @endif
-                                    @if(isset($dashboard_composer->office2_phone) && $dashboard_composer->office2_phone)
-                                        <a href="tel:{{ $dashboard_composer->office2_phone }}">
-                                            <i class="fa-solid fa-phone"></i>{{ $dashboard_composer->office2_phone }}
-                                        </a>
-                                    @endif
-                                    @if(isset($dashboard_composer->office2_email) && $dashboard_composer->office2_email)
-                                        <a href="mailto:{{ $dashboard_composer->office2_email }}">
-                                            <i class="fas fa-envelope"></i>{{ $dashboard_composer->office2_email }}
-                                        </a>
-                                    @endif
-                                </div>
-                            </div>
-                            @endif
-
-                            <!-- Office 3 -->
-                            @if(isset($dashboard_composer->office3_address) && $dashboard_composer->office3_address)
-                            <div class="office-card">
-                                @if(isset($dashboard_composer->office3_name) && $dashboard_composer->office3_name)
-                                    <h6>
-                                        <i class="fas fa-building"></i> {{ $dashboard_composer->office3_name }}
-                                    </h6>
-                                @endif
-                                <div>
-                                    @if($dashboard_composer->office3_address)
-                                        <a href="{{ isset($dashboard_composer->office3_map_url) && $dashboard_composer->office3_map_url ? $dashboard_composer->office3_map_url : 'https://maps.app.goo.gl/Z9Z3NuFtBTWzd1PU7' }}" target="_blank">
-                                            <i class="fas fa-map-marker-alt"></i>{{ $dashboard_composer->office3_address }}
-                                        </a>
-                                    @endif
-                                    @if(isset($dashboard_composer->office3_phone) && $dashboard_composer->office3_phone)
-                                        <a href="tel:{{ $dashboard_composer->office3_phone }}">
-                                            <i class="fa-solid fa-phone"></i>{{ $dashboard_composer->office3_phone }}
-                                        </a>
-                                    @endif
-                                    @if(isset($dashboard_composer->office3_email) && $dashboard_composer->office3_email)
-                                        <a href="mailto:{{ $dashboard_composer->office3_email }}">
-                                            <i class="fas fa-envelope"></i>{{ $dashboard_composer->office3_email }}
-                                        </a>
-                                    @endif
-                                </div>
-                            </div>
-                            @endif
+                            @endforelse
                         </div>
                     </div>
                 </div>

@@ -29,9 +29,25 @@
                         </div>
                     </div>
                     <div class="col-lg-7 col-md-6 col-sm-12 wow fadeIn" data-wow-delay=".5s">
-                        <h1 >{{$dashboard_composer->about_us_title}}</h1>
-                        <!--<p class="mb-4"style="text-align: justify;">{{$dashboard_composer->about_us_sub}}</p>-->
-                        <p class="mb-4" style="text-align: justify;">{!! $dashboard_composer->about_us_description !!}</p>
+                        @php
+                            $aboutTitle = trim(strip_tags((string) ($dashboard_composer->about_us_title ?? '')));
+                            $aboutHtml = (string) ($dashboard_composer->about_us_description ?? '');
+                            $aboutPlain = trim(strip_tags($aboutHtml));
+                            $aboutIsPlaceholder = $aboutPlain === ''
+                                || stripos($aboutPlain, 'sample content') !== false
+                                || stripos($aboutPlain, 'validation testing') !== false
+                                || stripos($aboutPlain, 'lorem ipsum') !== false;
+                            $aboutTitleIsPlaceholder = $aboutTitle === ''
+                                || stripos($aboutTitle, 'sample content') !== false
+                                || stripos($aboutTitle, 'validation testing') !== false
+                                || stripos($aboutTitle, 'lorem ipsum') !== false;
+                        @endphp
+                        @if(!$aboutTitleIsPlaceholder)
+                            <h1>{{ $aboutTitle }}</h1>
+                        @endif
+                        @if(!$aboutIsPlaceholder)
+                            <p class="mb-4" style="text-align: justify;">{!! $aboutHtml !!}</p>
+                        @endif
                     </div>
                 </div>
             </div>

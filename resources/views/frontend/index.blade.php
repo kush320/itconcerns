@@ -95,10 +95,26 @@
                         </div>
                     </div>
                     <div class="col-lg-7 col-md-6 col-sm-12 wow fadeIn" data-wow-delay=".5s">
+                        @php
+                            $aboutTitle = trim(strip_tags((string) ($dashboard_composer->about_us_title ?? '')));
+                            $aboutHtml = (string) ($dashboard_composer->about_us_description ?? '');
+                            $aboutPlain = trim(strip_tags($aboutHtml));
+                            $aboutIsPlaceholder = $aboutPlain === ''
+                                || stripos($aboutPlain, 'sample content') !== false
+                                || stripos($aboutPlain, 'validation testing') !== false
+                                || stripos($aboutPlain, 'lorem ipsum') !== false;
+                            $aboutTitleIsPlaceholder = $aboutTitle === ''
+                                || stripos($aboutTitle, 'sample content') !== false
+                                || stripos($aboutTitle, 'validation testing') !== false
+                                || stripos($aboutTitle, 'lorem ipsum') !== false;
+                        @endphp
                         <h5 class="text-primary">About Us</h5>
-                        <h1 style="text-align: left;">{{$dashboard_composer->about_us_title}}</h1>
-                        <!--<p class="mb-4"style="text-align: justify;">{{$dashboard_composer->about_us_sub}}</p>-->
-                        <p class="mb-4" style="text-align: justify;">{!! Str::limit($dashboard_composer->about_us_description, 850) !!}</p>
+                        @if(!$aboutTitleIsPlaceholder)
+                            <h1 style="text-align: left;">{{ $aboutTitle }}</h1>
+                        @endif
+                        @if(!$aboutIsPlaceholder)
+                            <p class="mb-4" style="text-align: justify;">{!! Str::limit($aboutHtml, 850) !!}</p>
+                        @endif
                         <div class="btn">
                         <a href="{{route('getPages','about-us')}}" class="btn btn-secondary px-4 py-3 text-white">More Details</a>
                     </div>
