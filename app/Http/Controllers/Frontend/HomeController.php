@@ -426,7 +426,7 @@ public function resourceDetails($slug)
       'g-recaptcha-response' => 'required',
     ]);
 
-    ContactUs::create($request->all());
+    ContactUs::create($request->only(['name', 'email', 'phone', 'message']));
     Mail::to($request->input('email'))->send(new SendThankYouEmail());
       $fromAddress = config('mail.from.address');
 
@@ -457,7 +457,7 @@ public function resourceDetails($slug)
             'g-recaptcha-response' => 'required',
         ]);
 
-        RequestQuote::create($request->all());
+        RequestQuote::create($request->only(['name', 'email', 'phone', 'message', 'inquiry']));
 
         Mail::to($request->input('email'))->send(new SendThankYouEmail());
      
@@ -480,8 +480,12 @@ public function resourceDetails($slug)
     
         if ($request->hasFile('cv')) {
             $uploadedFile = $request->file('cv');
-            $fileName = time() . '_' . $uploadedFile->getClientOriginalName();
+            $safeName = preg_replace('/[^A-Za-z0-9._-]/', '_', $uploadedFile->getClientOriginalName());
+            $fileName = time() . '_' . $safeName;
             $cvPath = public_path('cv');
+            if (! is_dir($cvPath)) {
+                mkdir($cvPath, 0755, true);
+            }
             $uploadedFile->move($cvPath, $fileName);
             $data['cv'] = $fileName;
         }
@@ -512,7 +516,9 @@ public function saveTraining(Request $request)
 ]);
 
     try {
-        TrainingDetail::create($request->all());
+        TrainingDetail::create($request->only([
+            'first_name', 'last_name', 'email', 'phone', 'address', 'message', 'role',
+        ]));
 
         Mail::to($request->email)->send(new SendThankYouEmail());
         $fromAddress = config('mail.from.address');

@@ -20,11 +20,9 @@ use App\Http\Controllers\Admin\DownloadController;
 |
 */
 
-Auth::routes();
+Auth::routes(['register' => false]);
 
-
-
-Route::group(['namespace' => 'Admin', 'middleware' => 'auth', 'prefix' => 'admin'], function () {
+Route::group(['namespace' => 'Admin', 'middleware' => ['auth', 'staff'], 'prefix' => 'admin'], function () {
 
   /*
   

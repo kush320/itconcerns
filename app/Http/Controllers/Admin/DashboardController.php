@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use App\Models\Dashboard;
 use Image;
+use Illuminate\Support\Facades\Log;
 
 class DashboardController extends Controller
 {
@@ -73,26 +74,10 @@ class DashboardController extends Controller
   public function update(Request $request, $id)
   {
     $this->validate($request, $this->rules());
-    $formInput = $request->except([
-      'logo',
-      'aboutus_banner_image',
-      'contactus_banner_image',
-      'services_banner_image',
-      'products_banner_image',
-      'teams_banner_image',
-      'resource_banner_image',
-      'projects_banner_image',
-      'testimonials_banner_image',
-      'quote_banner_image',
-      'about_us_image1',
-      'about_us_image2',
-      'career_banner_image',
-      'training_banner_image',
-      'partners_banner_image',
-      'download_banner_image',
-      'tools_banner_image',
-    ]);
-    $record = Dashboard::find($id);
+    $record = Dashboard::findOrFail($id);
+
+    $formInput = $request->only($this->allowedFields());
+    $formInput = $this->rejectJunkOverwrites($record, $formInput);
 
     if ($request->hasFile('logo')) {
       if ($record->logo)
@@ -190,7 +175,23 @@ class DashboardController extends Controller
       $formInput['tools_banner_image'] = $this->imageProcessing($request->tools_banner_image, 1920, 1080, 'no');
     }
 
+    $changed = [];
+    foreach ($formInput as $key => $value) {
+      if ((string) $record->{$key} !== (string) $value) {
+        $changed[] = $key;
+      }
+    }
+
     $record->update($formInput);
+
+    Log::info('dashboard_updated', [
+      'user_id' => optional($request->user())->id,
+      'email' => optional($request->user())->email,
+      'ip' => $request->ip(),
+      'dashboard_id' => $record->id,
+      'changed_fields' => $changed,
+    ]);
+
     return redirect()->back()->with('message', 'Dashboard Edited Successfully.');
 
   }
@@ -210,10 +211,106 @@ class DashboardController extends Controller
   {
     $rules = [
       'site_name' => 'required',
-      'logo' => 'mimes:jpg,jpeg,png,gif|max:3048',
-      'contactus_image' => 'mimes:jpg,jpeg,png,gif|max:3048',
+      'logo' => 'mimes:jpg,jpeg,png,gif,webp|max:3048',
+      'contactus_image' => 'mimes:jpg,jpeg,png,gif,webp|max:3048',
     ];
     return $rules;
+  }
+
+  /**
+   * Only these columns may be mass-assigned from the dashboard form.
+   *
+   * @return array<int, string>
+   */
+  protected function allowedFields()
+  {
+    return [
+      'site_name', 'description', 'notes', 'post_box', 'page_title',
+      'meta_title', 'meta_description', 'meta_keyphrase', 'canonical_url', 'keyword',
+      'email', 'telephone', 'mobile', 'address', 'googlemap',
+      'instagram', 'facebook', 'twitter', 'linkedin', 'pinterest',
+      'about_us_title', 'about_us_sub', 'about_us_description',
+      'services_title', 'projects_title', 'resources_title', 'teams_title', 'testimonials_title',
+      'quote_title', 'quote_sub_des', 'contact_us_title', 'contact_us_sub',
+      'meta_about_title', 'meta_about_description', 'canonical_url_about',
+      'meta_partners_title', 'meta_partners_description', 'canonical_url_partners',
+      'meta_service_title', 'meta_service_description', 'canonical_url_service',
+      'meta_product_title', 'meta_product_description', 'canonical_url_product',
+      'meta_resource_title', 'meta_resource_description', 'canonical_url_resource',
+      'meta_training_title', 'meta_training_description', 'canonical_url_training',
+      'meta_download_title', 'meta_download_description', 'canonical_url_download',
+      'meta_career_title', 'meta_career_description', 'canonical_url_career',
+      'meta_contact_title', 'meta_contact_description', 'canonical_url_contact',
+      'office1_name', 'office1_address', 'office1_phone', 'office1_email', 'office1_map_url',
+      'office2_name', 'office2_address', 'office2_phone', 'office2_email', 'office2_map_url',
+      'office3_name', 'office3_address', 'office3_phone', 'office3_email', 'office3_map_url',
+    ];
+  }
+
+  /**
+   * Do not replace real live content with spam/sample/placeholder strings.
+   *
+   * @param  \App\Models\Dashboard  $record
+   * @param  array<string, mixed>  $formInput
+   * @return array<string, mixed>
+   */
+  protected function rejectJunkOverwrites($record, array $formInput)
+  {
+    $protected = [
+      'about_us_title', 'about_us_sub', 'about_us_description',
+      'address', 'email', 'telephone', 'mobile',
+      'office1_name', 'office1_address', 'office1_phone', 'office1_email',
+      'office2_name', 'office2_address', 'office2_phone', 'office2_email',
+      'office3_name', 'office3_address', 'office3_phone', 'office3_email',
+    ];
+
+    foreach ($protected as $field) {
+      if (! array_key_exists($field, $formInput)) {
+        continue;
+      }
+      $incoming = $formInput[$field];
+      $current = $record->{$field};
+      if ($this->isJunkContent($incoming) && ! $this->isJunkContent($current)) {
+        unset($formInput[$field]);
+      }
+    }
+
+    return $formInput;
+  }
+
+  /**
+   * @param  mixed  $value
+   * @return bool
+   */
+  protected function isJunkContent($value)
+  {
+    if ($value === null) {
+      return true;
+    }
+    $text = trim(strip_tags((string) $value));
+    if ($text === '') {
+      return true;
+    }
+    $lower = mb_strtolower($text);
+    $needles = [
+      'sample content',
+      'validation testing',
+      'lorem ipsum',
+      'test address',
+      'placeholder',
+      '+15551234567',
+      '555-123',
+    ];
+    foreach ($needles as $needle) {
+      if (strpos($lower, $needle) !== false) {
+        return true;
+      }
+    }
+    if (preg_match('/[a-z]/i', $text) && preg_match('/\b\d{8,}\b/', $text) && strpos($text, '@') === false) {
+      return true;
+    }
+
+    return false;
   }
 
   public function imageProcessing($image, $width, $height, $otherpath)

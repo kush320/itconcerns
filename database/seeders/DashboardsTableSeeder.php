@@ -1,6 +1,5 @@
 <?php
 
-
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
@@ -15,10 +14,13 @@ class DashboardsTableSeeder extends Seeder
      */
     public function run()
     {
-        Dashboard::truncate();
-        $dashboard = [
-          'site_name' => 'ITconcerns',
-        ];
-        Dashboard::create($dashboard);
+        // Never truncate live dashboard content. Only create a row if none exists.
+        if (Dashboard::query()->exists()) {
+            return;
+        }
+
+        Dashboard::create([
+            'site_name' => 'ITconcerns',
+        ]);
     }
 }

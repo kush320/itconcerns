@@ -17,6 +17,8 @@ return [
 
     'use_package_routes'       => true,
 
+    'middlewares'              => ['web', 'auth', 'staff'],
+
     /*
     |--------------------------------------------------------------------------
     | Shared folder / Private folder

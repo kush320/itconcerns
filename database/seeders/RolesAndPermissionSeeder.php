@@ -94,18 +94,19 @@ class RolesAndPermissionSeeder extends Seeder
         $this->createRoleIfNotExists('super-admin', $permissions);
 
  
-        $user = \App\Models\User::updateOrCreate(
+        // Do not reset an existing admin password (that would lock out staff
+        // and let anyone who runs db:seed log in with "password").
+        $user = \App\Models\User::firstOrCreate(
             ['email' => 'info@itconcerns.com'],
             [
-            'name' => 'ITconcerns',
-            'password' => bcrypt('password'),
+                'name' => 'ITconcerns',
+                'password' => bcrypt(\Illuminate\Support\Str::random(32)),
             ]
         );
-        
-        // Get or create the super-admin role
+
         $role = Role::where('name', 'super-admin')->first();
-        if ($role) {
-        $user->assignRole('super-admin');
+        if ($role && ! $user->hasRole('super-admin')) {
+            $user->assignRole('super-admin');
         }
 
 
